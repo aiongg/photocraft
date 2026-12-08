@@ -285,9 +285,7 @@ pub(crate) fn overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect
     let Some(dialog) = app.framework.dialogs.get_mut::<HostedParamDialog>() else { return };
     let mut pins = pins_of(dialog.fields(), kind, bounds);
     let before = pins.clone();
-    ui.scope_builder(egui::UiBuilder::new().max_rect(at), |ui| {
-        BlurPinsOverlay::new(tl!("Blur Pins"), Bind::bound(&mut pins)).show(ui);
-    });
+    BlurPinsOverlay::new(tl!("Blur Pins"), Bind::bound(&mut pins)).show_at(ui, at);
     if pins != before {
         write_pins(&pins, |k, v| dialog.set_field(k, v));
     }
