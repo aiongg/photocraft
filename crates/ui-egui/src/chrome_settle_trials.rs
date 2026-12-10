@@ -547,3 +547,34 @@ fn a_tool_switch_a_layer_click_and_an_opacity_step_replay_the_library_panels_and
     st.saved_revision = st.revision;
     assert!(title_runs_over(&mut h, 2) > 0, "the document saved: the title bar drops the unsaved mark");
 }
+
+/// A tool switch by key runs neither the Layers nor the Properties panel, which show nothing of the Brush or the Move
+/// tool, while a change each of them shows still runs it: a new layer runs Layers, the Path Selection tool Properties
+/// (the Transform section of the components it picked).
+#[test]
+fn a_tool_switch_runs_neither_layers_nor_properties() {
+    let mut h = harness();
+    for panel in ["layers", "properties"] {
+        crate::panel_docking::show_panel(h.state_mut(), panel, Some(true)).unwrap();
+    }
+    // The Brush tool's first showing in a session stores the brush picker's view in the preferences, which runs every
+    // region once; the trial measures the switches after it.
+    for key in [Key::B, Key::V] {
+        h.key_press(key);
+        h.run_steps(4);
+    }
+    let _ = crate::panels::region_versions::take_panel_runs();
+    for (key, tool) in [(Key::B, crate::state::Tool::Brush), (Key::V, crate::state::Tool::Move)] {
+        h.key_press(key);
+        h.run_steps(4);
+        assert_eq!(h.state().ui.tool, tool, "the key switched the tool");
+        let ran = crate::panels::region_versions::take_panel_runs();
+        assert!(!ran.iter().any(|id| id == "layers" || id == "properties"), "{tool:?}: Layers and Properties replay: {ran:?}");
+    }
+    h.state_mut().run("layer.new.layer", json!({})).unwrap();
+    h.run_steps(2);
+    assert!(crate::panels::region_versions::take_panel_runs().iter().any(|id| id == "layers"), "a new layer runs Layers");
+    h.state_mut().ui.tool = crate::state::Tool::PathSelection;
+    h.run_steps(2);
+    assert!(crate::panels::region_versions::take_panel_runs().iter().any(|id| id == "properties"), "Path Selection runs Properties");
+}

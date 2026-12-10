@@ -59,7 +59,7 @@ pub use panel::{character_panel, type_properties};
 pub(crate) use pointer::{PathClick, path_target};
 pub(crate) use pointer::{TypeSnapshot, TypeState, box_shape, create_layer, create_params, drain, tool};
 pub use task_bar::show as show_task_bar;
-pub(crate) use values::doc_unit;
+pub(crate) use values::{doc_unit, orientation};
 
 pub const PLACEHOLDER: &str = "Lorem Ipsum";
 /// The placeholder of a new paragraph box made by dragging with the Type tools, measured in Photoshop (#12046). Point

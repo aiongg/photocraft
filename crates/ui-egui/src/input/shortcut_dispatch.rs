@@ -209,6 +209,14 @@ pub(crate) fn next_in_group_id(letter: char) -> String {
     format!("tools.nextInGroup.{}", letter.to_ascii_lowercase())
 }
 
+/// Whether `f` is a tool key: a tool's own command, or its group's letter, which picks the tool and changes nothing
+/// else a region shows.
+fn selects_tool(f: &Fired) -> bool {
+    let id = f.command.id.as_str();
+    let keyed = f.source == FireSource::Key && crate::panels::tool_commands::ToolCommand::from_ref(&f.command).is_some();
+    crate::tool_shortcuts::tool(id).is_some() || keyed || next_in_group_letter(id).is_some()
+}
+
 /// The tool key a [`next_in_group_id`] names, as `Tool::key` gives it (upper case).
 fn next_in_group_letter(id: &str) -> Option<char> {
     let mut chars = id.strip_prefix("tools.nextInGroup.")?.chars();
@@ -745,8 +753,9 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, fired: &[F
     // Artboard, Slice and panel commands) change what a settled region shows without going through `invoke`. A key's
     // repeats change only what has a revision or a tool option (brush size, a nudge, a mode step), so a held key
     // doesn't run every region at the repeat rate.
-    // A view command (the canvas runs it) changes only what the view's regions hold in their versions.
-    let counts = |f: &&Fired| bridge_of(&f.command).is_none_or(|(id, _)| !crate::panels::region_versions::changes_only_the_view(app, id));
+    // A view command (the canvas runs it) changes only what the view's regions hold in their versions, and a tool key
+    // only the tool, which each region holds as far as it shows it, as a click on the toolbar does.
+    let counts = |f: &&Fired| !selects_tool(f) && bridge_of(&f.command).is_none_or(|(id, _)| !crate::panels::region_versions::changes_only_the_view(app, id));
     if fired.iter().filter(|f| f.target.is_none() && f.phase != FirePhase::Repeat).any(|f| counts(&f)) {
         app.commands_run += 1;
         ctx.request_repaint();

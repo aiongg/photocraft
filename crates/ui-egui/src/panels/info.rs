@@ -595,6 +595,16 @@ fn type_hint(app: &PhotocraftApp) -> [Option<&'static str>; 2] {
     }
 }
 
+/// The tool as far as the Info panel shows it: the tools [`tool_hint`] has a hint for, the Ruler, whose rows
+/// [`ruler_rows`] shows, and the Gradient tool, whose drag `gradient_readout` shows. Every other tool shows as `None`,
+/// so a switch between two of them leaves the panel's version as it is. A tool that gets a hint or a readout joins
+/// this list.
+pub(crate) fn shown_tool(tool: crate::state::Tool) -> Option<crate::state::Tool> {
+    use crate::state::Tool;
+    matches!(tool, Tool::Brush | Tool::Gradient | Tool::Eyedropper | Tool::PolygonLasso | Tool::MagneticLasso | Tool::Zoom | Tool::Type | Tool::Ruler)
+        .then_some(tool)
+}
+
 fn tool_hint(app: &PhotocraftApp, ui: &mut egui::Ui, has_document: bool) {
     use craft::ui::contract::{Politeness, Show as _, announce};
     use craft::ui::display::{Divider, Text};
