@@ -312,7 +312,13 @@ impl PhotocraftApp {
         // closed; the engine's revision counter keeps an unchanged brush free.
         last_brush::persist(self, &ctx);
         // Tool options are remembered between launches the same way (#2814).
+        let prefs_rev = self.session.prefs.rev();
         tool_memory::persist(self, &ctx);
+        if self.session.prefs.rev() != prefs_rev {
+            // prefs_ui::tick ran before the panels: hand the new revision over now and schedule the
+            // save, instead of an immediate repaint that only runs the tick.
+            prefs_ui::tick(self, &ctx, web_time::Instant::now());
+        }
         // So are View › Extras, Show and Snap To (#3762).
         view_cmds::persist(self, &ctx);
         self.automation_input = false;

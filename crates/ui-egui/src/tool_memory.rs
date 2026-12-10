@@ -99,7 +99,8 @@ fn forget_reference_point(options: &mut Map<String, Value>) {
 
 /// Remember the selected tool, the tools used last and the options once the user lets go of the
 /// pointer. Run every frame, so choices made through the control channel or a tool preset are
-/// remembered too.
+/// remembered too. It runs after `prefs_ui::tick`, so the caller ticks again when it changed the
+/// preferences (a repaint request would cost a frame that draws nothing).
 pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
     if ctx.input(|i| i.pointer.any_down()) {
         return;
@@ -111,12 +112,10 @@ pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
             && app.session.prefs().selected_tool != now
         {
             app.session.prefs.remember(|p| p.selected_tool = now);
-            // prefs_ui::tick ran before the panels; ensure it can flush this new revision.
-            ctx.request_repaint();
         }
     }
-    persist_colors(app, ctx);
-    persist_group_tools(app, ctx, tool);
+    persist_colors(app);
+    persist_group_tools(app, tool);
     persist_brushes(app);
     if app.prefs_rt.tool_options.as_ref() == Some(&*app.ui.tool_options) {
         return;
@@ -143,7 +142,7 @@ fn cmyk_roles(app: &PhotocraftApp) -> CmykRoles {
     if app.session.tools.mask_swatches_active() { [roles[1], roles[0]] } else { roles }
 }
 
-fn persist_colors(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn persist_colors(app: &mut PhotocraftApp) {
     let now = colors(app);
     let roles = cmyk_roles(app);
     if app.prefs_rt.tool_colors == Some(now) && app.prefs_rt.tool_cmyk_picks == app.session.tools.cmyk_picks && app.prefs_rt.tool_cmyk_roles == Some(roles) {
@@ -160,8 +159,6 @@ fn persist_colors(app: &mut PhotocraftApp, ctx: &egui::Context) {
         saved
     };
     app.session.prefs.remember(|p| p.tool_colors = photocraft_engine::prefs::ToolColors(saved));
-    // Panels and shortcuts can change colours after prefs_ui::tick already ran this frame.
-    ctx.request_repaint();
 }
 
 fn color_value(pairs: [[[f32; 4]; 2]; 2], cmyk_picks: &CmykPicks, cmyk_roles: CmykRoles) -> Value {
@@ -303,7 +300,7 @@ pub(crate) fn restore_colors(app: &mut PhotocraftApp) {
 
 /// Remember the tools used last when the list changes, whether or not the selected tool did: a
 /// tool picked during a drag that ends on the tool it began with changes only the list.
-fn persist_group_tools(app: &mut PhotocraftApp, ctx: &egui::Context, tool: Tool) {
+fn persist_group_tools(app: &mut PhotocraftApp, tool: Tool) {
     // Noted here as well: no frame follows a tool picked right before quitting.
     app.ui.remember_group_tool(tool);
     if app.prefs_rt.group_tools.as_ref() == Some(&app.ui.group_tools) {
@@ -314,8 +311,6 @@ fn persist_group_tools(app: &mut PhotocraftApp, ctx: &egui::Context, tool: Tool)
         && app.session.prefs().group_tools != now
     {
         app.session.prefs.remember(|p| p.group_tools = now);
-        // As for the selected tool: prefs_ui::tick ran before the panels.
-        ctx.request_repaint();
     }
 }
 
