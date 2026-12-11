@@ -279,11 +279,9 @@ impl PhotocraftApp {
         self.ui.view.screen_mode = mode;
         // The Properties Reset session starts anew once the panel was not shown (`properties_hidden`).
         // Home shows no dock, so no Properties panel either.
-        let properties_shown = !home && crate::panel_docking::is_front(self, "properties");
-        if !properties_shown {
+        if home || !crate::panel_docking::is_front(self, "properties") {
             self.properties_hidden = self.properties_hidden.saturating_add(2);
         }
-        crate::adjustment_bottom_row::release_unshown(self, properties_shown);
         if home || !crate::blend_preview::layers_shown(self) {
             crate::blend_preview::clear(self);
         }
@@ -299,6 +297,7 @@ impl PhotocraftApp {
         prefs_ui::show_shortcuts(self, ui);
         crate::dialogs::run(self, ui);
         canvas::extra_windows(self, ui);
+        crate::layer_transfer::finish(self, &ctx);
         screen_picker::show(self, ui);
         smart_svg_ui::poll(self, &ctx);
         // Esc and the view keys read the window's intents last, once every UI above had its chance at Esc.
