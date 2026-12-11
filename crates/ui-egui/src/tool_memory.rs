@@ -113,6 +113,10 @@ pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
         {
             app.session.prefs.remember(|p| p.selected_tool = now);
         }
+        // The switch ends a type edit or transform box early in the next frame; a still pointer sends none.
+        if app.ui.text_edit.is_some() || app.ui.transform.is_some() {
+            ctx.request_repaint();
+        }
     }
     persist_colors(app);
     persist_group_tools(app, tool);
